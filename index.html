@@ -55,10 +55,6 @@ input.pin{font-size:20px;letter-spacing:6px}
 .rows{margin:28px 20px 0;border:1px solid var(--line);border-radius:14px;padding:6px 16px}
 .rows div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:15px}.rows div+div{border-top:1px solid var(--line)}
 .note{margin:14px 20px 0;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--mut);display:flex;gap:10px}
-.scan{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
-.scan video{flex:1;width:100%;object-fit:cover;min-height:0}
-.scan .frame{position:absolute;left:50%;top:42%;width:240px;height:240px;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:20px;box-shadow:0 0 0 9999px rgba(0,0,0,.45)}
-.scan .bar{position:relative;padding:18px 20px calc(18px + env(safe-area-inset-bottom));background:#000;color:#fff;display:flex;flex-direction:column;gap:12px;text-align:center}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;max-width:90vw;text-align:center}
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:sp 1s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -92,11 +88,6 @@ a.btnl{display:flex;align-items:center;justify-content:center;min-height:48px;bo
   <div class="stripe"><i style="background:#cf4338"></i><i style="background:#f0dc5a"></i><i style="background:#4e9a3f"></i></div>
   <main id="view"></main>
 </div>
-<div id="scan" class="scan hide" role="dialog" aria-label="Scan QR kantor">
-  <video id="video" playsinline muted></video>
-  <div class="frame" aria-hidden="true"></div>
-  <div class="bar"><div id="scanMsg">Arahkan kamera ke QR absensi di kantor</div><button id="scanClose" style="background:#fff">Batal</button></div>
-</div>
 
 <script>
 {
@@ -112,8 +103,6 @@ const store={get:(k,d=null)=>{try{const v=localStorage.getItem(k);return v===nul
 const tglPanjang=k=>{const d=new Date(k+'T12:00:00');return HARI[d.getDay()]+', '+d.getDate()+' '+BLN[d.getMonth()]+' '+d.getFullYear()};
 const tglPendek=k=>{const d=new Date(k+'T12:00:00');return HARI[d.getDay()].slice(0,3)+', '+d.getDate()+' '+BLN3[d.getMonth()]};
 const menit=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+m};
-const jarakTxt=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.round(m)+' m';
-function jarak(a,b,c,d){const R=6371000,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function toast(t,ms=3200){const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),ms)}
 
 const I={
@@ -121,12 +110,13 @@ const I={
   qr:c=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M17 21h4v-4M14 21v-3"/></svg>`,
   ok:(c='#2f7d32',s=20)=>`<svg class="end" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="OK"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
   no:`<svg class="end" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c63d33" stroke-width="2.6" stroke-linecap="round" role="img" aria-label="Belum"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  finger:c=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><path d="M7.5 4.8A8 8 0 0 1 20 11.5v1"/><path d="M4 9a8 8 0 0 1 1.2-2.4"/><path d="M4 13v-1.5a8 8 0 0 1 .3-2"/><path d="M8 18.5a14 14 0 0 1-1.5-7 5.5 5.5 0 0 1 11 0v1"/><path d="M12 11.5c0 3.5.7 6.4 2 8.5"/><path d="M9.5 11.5a2.5 2.5 0 0 1 5 0c0 2 .2 3.8.7 5.5"/><path d="M17.5 15.5c.1 1.8.5 3.4 1 4.5"/></svg>`,
   home:`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6b5600" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>`,
   clock:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c63d33" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
   x:`<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#c63d33" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="Gagal"><path d="M6 6l12 12M18 6L6 18"/></svg>`
 };
 
-const S={token:store.get('uc_token'),nama:store.get('uc_nama'),st:null,pos:null,gpsErr:null,gpsBusy:false,offset:0,busy:false,install:null,result:null,tab:'absen',lap:{mode:'hari',month:null,hari:null,bulan:null,detail:null,busy:false}};
+const S={token:store.get('uc_token'),nama:store.get('uc_nama'),st:null,offset:0,busy:false,install:null,result:null,tab:'absen',lap:{mode:'hari',month:null,hari:null,bulan:null,detail:null,busy:false,imp:null}};
 
 /* ---------- API ---------- */
 async function api(action,data={}){
@@ -135,24 +125,6 @@ async function api(action,data={}){
   const j=await r.json();
   if(j.logout){logout(false);throw new Error(j.error||'Sesi berakhir')}
   return j;
-}
-
-/* ---------- QR ---------- */
-function qrNow(){const q=store.get('uc_qr');if(!q||!S.st)return null;const left=q.t+(S.st.qrMenit||15)*60000-Date.now();return left>0?{...q,until:new Date(q.t+(S.st.qrMenit||15)*60000)}:null}
-function ambilKode(text){
-  text=String(text||'').trim();
-  try{const u=new URL(text);const c=u.searchParams.get('qr');if(c)return c}catch{}
-  return /^[a-z0-9]{6,40}$/.test(text)?text:null;
-}
-{const p=new URLSearchParams(location.search);const c=p.get('qr');if(c&&/^[a-z0-9]{6,40}$/.test(c)){store.set('uc_qr',{code:c,t:Date.now()});history.replaceState(null,'',location.pathname)}}
-
-/* ---------- GPS ---------- */
-function gps(){
-  if(!navigator.geolocation){S.gpsErr='HP ini tidak mendukung GPS';render();return}
-  S.gpsBusy=true;render();
-  navigator.geolocation.getCurrentPosition(p=>{S.pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};S.gpsErr=null;S.gpsBusy=false;render()},
-    e=>{S.gpsBusy=false;S.gpsErr=e.code===1?'Izin lokasi ditolak. Buka pengaturan browser dan izinkan lokasi untuk aplikasi ini.':'Lokasi belum terbaca. Pastikan GPS menyala, lalu coba lagi.';render()},
-    {enableHighAccuracy:true,timeout:20000,maximumAge:30000});
 }
 
 /* ---------- views ---------- */
@@ -164,7 +136,7 @@ async function screenLogin(){
   <form id="fLogin" class="pad" style="padding-top:28px" autocomplete="off"><label for="nama">Nama karyawan</label><select id="nama" required><option value="">Memuat nama…</option></select>
   <label for="pin">PIN</label><input id="pin" class="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
   <button class="pri" style="width:100%;margin-top:22px" id="bLogin">Masuk</button></form>
-  <div class="note" style="margin-top:22px">${I.pin('#5e6268')}<div>Setelah masuk, aplikasi meminta izin lokasi. Pilih <b style="color:#16171a">Izinkan</b> agar absen di kantor bisa diverifikasi.</div></div>
+  <div class="note" style="margin-top:22px">${I.finger('#5e6268')}<div>Absen di kantor tetap memakai <b style="color:#16171a">mesin sidik jari</b>. Aplikasi ini untuk absen saat WFH dan melihat rekap absensi.</div></div>
   <p class="pad small mut" style="text-align:center">Lupa PIN? Hubungi HR.</p>`;
   $('#fLogin').onsubmit=async ev=>{ev.preventDefault();const b=$('#bLogin');b.disabled=true;b.textContent='Memeriksa…';
     try{const r=await api('login',{nama:$('#nama').value,pin:$('#pin').value});if(!r.ok){toast(r.error);return}
@@ -183,32 +155,18 @@ function bindTabs(){const a=$('#tAbsen'),l=$('#tLap');if(a)a.onclick=()=>{S.tab=
 function render(){
   if(!S.st||S.result)return;
   if(S.tab==='laporan'&&isLead()){renderLap();return}
-  const st=S.st,k=st.karyawan,today=st.hariIni,q=qrNow(),wfh=st.wfhHariIni;
-  const ofc=st.kantor;let d=null;if(S.pos&&ofc.siap)d=jarak(S.pos.lat,S.pos.lng,ofc.lat,ofc.lng);
-  const inArea=d!==null&&d<=ofc.radius;
-  const siapKantor=inArea;
-  const jenis=!today?'masuk':!today.pulang?'pulang':null;
-  const sfx=(!siapKantor&&wfh)?' dari rumah':'';
-
-  let lok;
-  if(!ofc.siap)lok=`<div class="chk">${I.pin('#c63d33')}<div><b style="color:#c63d33">Lokasi kantor belum diatur</b><span class="small mut">Admin perlu mengisi koordinat kantor di Google Sheets.</span></div></div>`;
-  else if(S.gpsBusy&&!S.pos)lok=`<div class="chk"><div class="spin" aria-hidden="true"></div><div><b>Mencari lokasi…</b><span class="small mut">Pastikan GPS menyala.</span></div></div>`;
-  else if(S.gpsErr&&!S.pos)lok=`<div class="chk">${I.pin('#c63d33')}<div><b style="color:#c63d33">Lokasi tidak terbaca</b><span class="small mut">${esc(S.gpsErr)}</span></div>${I.no}</div>`;
-  else if(d===null)lok=`<div class="chk">${I.pin('#5e6268')}<div><b>Lokasi belum dicek</b></div></div>`;
-  else lok=`<div class="chk">${I.pin(inArea?'#2f7d32':'#c63d33')}<div><b${inArea?'':' style="color:#c63d33"'}>${inArea?'Lokasi: di area kantor':'Di luar area kantor'}</b><span class="small mut">${jarakTxt(d)} dari kantor (batas ${ofc.radius} m)</span></div>${inArea?I.ok():I.no}</div>`;
-  const qrRow='';
+  const st=S.st,k=st.karyawan,today=st.hariIni,wfh=st.wfhHariIni;
+  const jenis=!wfh?null:!today?'masuk':!today.pulang?'pulang':null;
 
   let telatHint='';
   if(jenis==='masuk'&&st.aturan.hariKerja){const now=menit(st.server.jam.slice(0,5))+Math.floor((Date.now()-st._at)/60000);const late=now-menit(st.aturan.jamMasuk);if(late>st.aturan.toleransi)telatHint=`<div class="hint">${I.clock}<div>Sudah lewat ${esc(st.aturan.jamMasuk)} + ${st.aturan.toleransi} menit. Absen sekarang tercatat <b style="color:#c63d33">telat ${late} menit</b>.</div></div>`}
 
-  let main;
-  if(!jenis)main=`<button disabled>Absen hari ini sudah lengkap</button>`;
-  else if(siapKantor||wfh)main=`<button class="pri" id="bAbsen">${jenis==='masuk'?'Absen masuk':'Absen pulang'}${sfx}</button>`;
-  else main=`<button class="pri" disabled>${jenis==='masuk'?'Absen masuk':'Absen pulang'}</button>`;
-  const second=[];
-  if(jenis&&ofc.siap&&!inArea&&!wfh&&!S.gpsBusy)second.push(`<button id="bGps">Cek lokasi lagi</button>`);
+  let main='';
+  if(wfh)main=jenis?`<button class="pri" id="bAbsen">${jenis==='masuk'?'Absen masuk':'Absen pulang'} dari rumah</button>`:`<button disabled>Absen hari ini sudah lengkap</button>`;
 
   const todayBox=today?`<div class="rows" style="margin-top:20px"><div><span class="mut">Masuk</span><b>${esc(today.masuk)} · <span style="color:${today.status==='Telat'?'#c63d33':'#2f7d32'}">${today.status==='Telat'?'Telat '+esc(today.menitTelat)+' mnt':'Tepat waktu'}</span></b></div><div><span class="mut">Lokasi</span><b>${esc(today.lokasi)}</b></div><div><span class="mut">Pulang</span><b>${esc(today.pulang||'—')}</b></div></div>`:'';
+  const mesinBox=!wfh?`<div class="card"><div class="chk">${I.finger('#c63d33')}<div><b>Absen kantor memakai mesin sidik jari</b><span class="small mut">Tidak perlu absen di aplikasi. Data mesin masuk ke laporan setelah HR meng-upload${st.importTerakhir?` (terakhir ${esc(st.importTerakhir.split(' oleh ')[0])})`:''}.</span></div></div></div>`:'';
+  const wfhBanner=wfh?`<div class="banner">${I.home}<div><b>${st.selaluWfh?'Anda bekerja WFH':'Hari ini Anda dijadwalkan WFH'}</b><span class="small">Absen dari aplikasi ini. Lokasi rumah tidak dicatat.</span></div></div>`:'';
 
   view().innerHTML=`
   <div class="top"><img src="${LOGO}" alt="United Communications"><button class="av" id="bMe" aria-label="Akun ${esc(k.nama)}">${esc(inisial(k.nama))}</button></div>
@@ -216,10 +174,10 @@ function render(){
   <div class="pad" style="padding-top:12px"><div class="hi" style="font-size:26px">${salam(st.server.jam)}, ${esc(k.nama.split(' ')[0])}</div><div class="mut" style="font-size:15px">${tglPanjang(st.server.tanggal)}</div></div>
   <div class="pad" style="padding-top:18px"><div class="clock" id="clock">--:--</div></div>
   <div class="pad s14 mut" style="padding-top:6px">${st.aturan.hariKerja?`Jam masuk ${esc(st.aturan.jamMasuk)} · Pulang ${esc(st.aturan.jamPulang)}`:'Hari ini bukan hari kerja'}</div>
-  ${wfh?`<div class="banner">${I.home}<div><b>Hari ini Anda dijadwalkan WFH</b><span class="small">Bisa absen dari rumah. Lokasi rumah tidak dicatat.</span></div></div>`:''}
+  ${wfhBanner}
   ${todayBox}
-  ${jenis&&!wfh?`<div class="card">${lok}${qrRow}</div>`:''}
-  <div class="btns">${main}${second.join('')}</div>
+  ${mesinBox}
+  ${main?`<div class="btns">${main}</div>`:''}
   ${telatHint}
   <div class="foot" style="margin-top:28px">
     <div class="small mut">${BLN[Number(st.server.tanggal.slice(5,7))-1]} ${st.server.tanggal.slice(0,4)}</div>
@@ -229,8 +187,6 @@ function render(){
   </div>`;
   tick();bindTabs();
   $('#bAbsen')&&($('#bAbsen').onclick=()=>absen(jenis));
-  $('#bScan')&&($('#bScan').onclick=openScan);
-  $('#bGps')&&($('#bGps').onclick=gps);
   bindMe();
   renderInstall();
 }
@@ -265,7 +221,7 @@ function screenResult(r){
   view().innerHTML=`<div class="top"><img src="${LOGO}" alt="United Communications"><span></span></div>
   <div class="pad center" style="padding-top:40px"><div class="ring" style="background:${ok?'#e6f2e6':'#fbe9e7'}">${ok?I.ok('#2f7d32',60):I.x}</div>
   <h1 style="font-size:28px">${judul}</h1>${ok?`<div class="clock" style="font-size:64px">${esc(r.jam)}</div>${pill}`:`<p class="mut" style="margin:0">${esc(r.error)}</p>`}</div>
-  ${ok?`<div class="rows"><div><span class="mut">Tanggal</span><b>${tglPendek(r.tanggal)} ${r.tanggal.slice(0,4)}</b></div><div><span class="mut">Lokasi</span><b>${esc(r.lokasi)}${r.jarak!==null&&r.jarak!==undefined?' · '+jarakTxt(r.jarak):''}</b></div>${r.jenis==='masuk'?`<div><span class="mut">Absen pulang</span><b>mulai ${esc(S.st.aturan.jamPulang)}</b></div>`:''}</div>
+  ${ok?`<div class="rows"><div><span class="mut">Tanggal</span><b>${tglPendek(r.tanggal)} ${r.tanggal.slice(0,4)}</b></div><div><span class="mut">Lokasi</span><b>${esc(r.lokasi)}</b></div>${r.jenis==='masuk'?`<div><span class="mut">Absen pulang</span><b>mulai ${esc(S.st.aturan.jamPulang)}</b></div>`:''}</div>
   <div class="note">Sudah tercatat di Google Sheets absensi kantor.</div>`:''}
   <div class="btns" style="margin-top:auto;padding-bottom:24px"><button id="bBack">Kembali</button></div>`;
   $('#bBack').onclick=async()=>{S.result=null;await load()};
@@ -273,11 +229,8 @@ function screenResult(r){
 
 async function absen(jenis){
   if(S.busy)return;S.busy=true;const b=$('#bAbsen');if(b){b.disabled=true;b.textContent='Mencatat…'}
-  const q=qrNow();
   try{
-    const pakaiGps=!S.st.wfhHariIni;
-    if(pakaiGps&&(!S.pos||Date.now()-S.pos.t>60000)){await new Promise(res=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{S.pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};res()},()=>res(),{enableHighAccuracy:true,timeout:15000,maximumAge:30000}):res())}
-    const r=await api('absen',{token:S.token,jenis,lat:pakaiGps&&S.pos?S.pos.lat:null,lng:pakaiGps&&S.pos?S.pos.lng:null,acc:pakaiGps&&S.pos?S.pos.acc:null});
+    const r=await api('absen',{token:S.token,jenis});
     if(r.ok&&navigator.vibrate)navigator.vibrate(80);
     screenResult(r);
   }catch(e){toast('Tidak bisa terhubung ke server. Coba lagi.');render()}finally{S.busy=false}
@@ -285,15 +238,17 @@ async function absen(jenis){
 
 async function load(){
   if(!S.st)view().innerHTML=`<div class="pad center" style="padding-top:140px"><img src="${LOGO}" alt="United Communications" style="width:220px"><div class="spin" aria-hidden="true"></div><div class="mut">Memuat…</div></div>`;
-  try{const r=await api('status',{token:S.token});if(!r.ok){toast(r.error);return}r._at=Date.now();S.st=r;S.offset=r.server.epoch-Date.now();render();if(!r.wfhHariIni)gps()}
+  try{const r=await api('status',{token:S.token});if(!r.ok){toast(r.error);return}r._at=Date.now();S.st=r;S.offset=r.server.epoch-Date.now();render()}
   catch(e){if(S.token)view().innerHTML=`<div class="pad center" style="padding-top:140px"><img src="${LOGO}" alt="United Communications" style="width:220px"><p class="mut">Tidak bisa terhubung ke server.</p><button id="bRetry" style="width:100%">Coba lagi</button></div>`,$('#bRetry').onclick=load}
 }
-function logout(show){S.token=null;S.st=null;S.tab='absen';S.lap={mode:'hari',month:null,hari:null,bulan:null,detail:null,busy:false};store.del('uc_token');if(show)toast('Anda sudah keluar');screenLogin()}
+function logout(show){S.token=null;S.st=null;S.tab='absen';S.lap={mode:'hari',month:null,hari:null,bulan:null,detail:null,busy:false,imp:null};store.del('uc_token');if(show)toast('Anda sudah keluar');screenLogin()}
 
 /* ---------- laporan HR / atasan ---------- */
 const head=()=>`<div class="top"><img src="${LOGO}" alt="United Communications"><button class="av" id="bMe" aria-label="Akun">${esc(inisial(S.st.karyawan.nama))}</button></div>${tabsHtml()}`;
 const spin=`<div class="pad center" style="padding-top:60px"><div class="spin" aria-hidden="true"></div><div class="mut">Memuat laporan…</div></div>`;
 function tagStatus(x){
+  if(!x.masuk&&x.status==='Libur')return'<span class="tag t-no">Libur</span>';
+  if(!x.masuk&&(x.status==='Menunggu data mesin'||x.status==='Sebelum aplikasi dipakai'))return`<span class="tag t-no">${esc(x.status)}</span>`;
   if(!x.masuk)return x.wfhTerjadwal?'<span class="tag t-wfh">WFH · belum absen</span>':`<span class="tag t-no">${esc(x.status==='Tidak hadir'?'Tidak hadir':'Belum absen')}</span>`;
   const st=x.status==='Telat'?`<span class="tag t-late">Telat ${x.menitTelat} mnt</span>`:'<span class="tag t-ok">Tepat</span>';
   return (x.lokasi==='WFH'?'<span class="tag t-wfh">WFH</span> ':'')+st;
@@ -317,15 +272,18 @@ function renderLap(){
   const L=S.lap;if(!L.month)L.month=S.st.server.tanggal.slice(0,7);
   if(L.detail){renderDetail();return}
   let body='';
+  if(L.mode==='imp')body=impBody();else
   if(L.mode==='hari'){
     if(!L.hari){if(!L.busy)setTimeout(()=>lapLoad('hari'));body=spin}
     else{
-      const d=L.hari,ks=d.karyawan,sudah=ks.filter(x=>x.masuk),belum=ks.filter(x=>!x.masuk);
+      const d=L.hari,ks=d.karyawan,sudah=ks.filter(x=>x.masuk),belum=ks.filter(x=>!x.masuk&&x.kerja!==false),libur=ks.filter(x=>!x.masuk&&x.kerja===false);
       const row=x=>`<div class="item"><div><div class="nm">${esc(x.nama)}</div><div class="sub">${esc(x.jabatan||'')}</div></div><div class="r">${tagStatus(x)}${x.masuk?`<div style="margin-top:4px">${esc(x.masuk)}${x.pulang?' – '+esc(x.pulang):''}</div>`:''}</div></div>`;
       body=`<div class="pad" style="padding-top:16px;display:flex;justify-content:space-between;align-items:center"><div><b>${tglPanjang(d.tanggal)}</b><div class="small mut">${d.hariKerja?`Diperbarui ${esc(d.jam)} · masuk ${esc(d.jamMasuk)}`:'Bukan hari kerja'}</div></div><button id="bRef" style="min-height:44px;padding:0 14px;font-size:14px">Muat ulang</button></div>
       <div class="kpi4"><div style="border-color:#2f7d32"><b>${sudah.length}</b>Hadir</div><div style="border-color:#c63d33"><b>${sudah.filter(x=>x.status==='Telat').length}</b>Telat</div><div style="border-color:#e0c93e"><b>${sudah.filter(x=>x.lokasi==='WFH').length}</b>WFH</div><div><b>${belum.length}</b>Belum</div></div>
       ${belum.length?`<div class="sect">Belum absen (${belum.length})</div><div class="list">${belum.map(row).join('')}</div>`:''}
-      <div class="sect">Sudah absen (${sudah.length})</div>${sudah.length?`<div class="list">${sudah.map(row).join('')}</div>`:'<p class="pad small mut" style="margin:0">Belum ada yang absen.</p>'}`;
+      <div class="sect">Sudah absen (${sudah.length})</div>${sudah.length?`<div class="list">${sudah.map(row).join('')}</div>`:'<p class="pad small mut" style="margin:0">Belum ada yang absen.</p>'}
+      ${libur.length?`<div class="sect">Tidak dijadwalkan kerja hari ini (${libur.length})</div><div class="list">${libur.map(row).join('')}</div>`:''}
+      <div class="note">${I.finger('#5e6268')}<div>Absen kantor dari mesin sidik jari muncul setelah data mesin di-upload (menu <b style="color:#16171a">Upload mesin</b>).${d.importTerakhir?` Upload terakhir: ${esc(d.importTerakhir)}.`:' Belum pernah ada upload.'}</div></div>`;
     }
   }else{
     const ctrl=`<div class="mrow"><label for="mon" class="hide">Bulan</label><input type="month" id="mon" value="${esc(L.month)}" max="${esc(S.st.server.tanggal.slice(0,7))}"></div>`;
@@ -334,21 +292,86 @@ function renderLap(){
       const b=L.bulan,ks=b.karyawan,sum=f=>ks.reduce((t,x)=>t+x[f],0),H=sum('hadir');
       const card=x=>{const w=Math.max(1,x.tepat+x.telat+x.tidakHadir);return `<button class="item" data-id="${esc(x.id)}" style="flex-direction:column;align-items:stretch;gap:2px"><div style="display:flex;justify-content:space-between;gap:10px"><span class="nm">${esc(x.nama)}</span><span class="small" style="font-weight:600;color:${x.persenTepat===null?'#5e6268':x.persenTepat>=90?'#2f7d32':x.persenTepat>=75?'#7a6200':'#b3261e'}">${x.persenTepat===null?'—':x.persenTepat+'% tepat'}</span></div>
         <div class="sbar" aria-hidden="true"><i style="width:${x.tepat/w*100}%;background:#2f7d32"></i><i style="width:${x.telat/w*100}%;background:#c63d33"></i><i style="width:${x.tidakHadir/w*100}%;background:#c9cbce"></i></div>
-        <div class="sub" style="margin-top:4px">Hadir ${x.hadir}/${x.hariKerja} · Tepat ${x.tepat} · Telat ${x.telat}${x.telat?` (${x.menitTelat} mnt)`:''} · WFH ${x.wfh} · Tidak hadir ${x.tidakHadir}${x.pulangCepat?` · Pulang cepat ${x.pulangCepat}`:''}</div></button>`};
-      body=ctrl+`<div class="pad small mut" style="padding-top:10px">${esc(namaBulan(b.bulan))} · ${b.hariKerja} hari kerja sampai hari ini</div>
+        <div class="sub" style="margin-top:4px">${x.jadwal?`<b>${esc(x.jadwal)}</b> · `:''}Hadir ${x.hadir}/${x.hariKerja} · Kantor ${x.kantor} · Tepat ${x.tepat} · Telat ${x.telat}${x.telat?` (${x.menitTelat} mnt)`:''} · WFH ${x.wfh} · Tidak hadir ${x.tidakHadir}${x.pulangCepat?` · Pulang cepat ${x.pulangCepat}`:''}</div></button>`};
+      body=ctrl+`<div class="pad small mut" style="padding-top:10px">${esc(namaBulan(b.bulan))} · ${b.hariKerja} hari kerja sampai hari ini · ${b.mesinSampai?`data mesin sampai ${esc(tglPendek(b.mesinSampai))} ${esc(b.mesinSampai.slice(0,4))}`:'data mesin belum di-upload'}</div>
       <div class="kpi4"><div style="border-color:#2f7d32"><b>${sum('tepat')}</b>Tepat</div><div style="border-color:#c63d33"><b>${sum('telat')}</b>Telat</div><div style="border-color:#e0c93e"><b>${sum('wfh')}</b>WFH</div><div><b>${sum('tidakHadir')}</b>Tdk hadir</div></div>
       <div class="pad small mut" style="padding-top:8px">${H?Math.round(sum('tepat')/H*100)+'% kehadiran tepat waktu':'Belum ada absensi bulan ini'}</div>
       <div class="sect">Per karyawan — ketuk untuk rincian harian</div><div class="list" id="lapList">${ks.map(card).join('')||'<p class="pad small mut">Belum ada karyawan.</p>'}</div>
       ${b.sheetUrl&&/^https:\/\//.test(b.sheetUrl)?`<a class="btnl" href="${esc(b.sheetUrl)}" target="_blank" rel="noopener">Buka di Google Sheets</a>`:''}`;
     }
   }
-  view().innerHTML=head()+`<div class="seg" role="tablist"><button id="mHari" class="${L.mode==='hari'?'on':''}">Hari ini</button><button id="mBulan" class="${L.mode==='bulan'?'on':''}">Bulanan</button></div>`+body+'<div style="height:32px"></div>';
+  view().innerHTML=head()+`<div class="seg" role="tablist"><button id="mHari" class="${L.mode==='hari'?'on':''}">Hari ini</button><button id="mBulan" class="${L.mode==='bulan'?'on':''}">Bulanan</button><button id="mImp" class="${L.mode==='imp'?'on':''}">Upload mesin</button></div>`+body+'<div style="height:32px"></div>';
   bindTabs();bindMe();
   $('#mHari').onclick=()=>{L.mode='hari';L.hari=null;renderLap()};
   $('#mBulan').onclick=()=>{L.mode='bulan';renderLap()};
+  $('#mImp').onclick=()=>{L.mode='imp';renderLap()};
+  if(L.mode==='imp')bindImp();
   $('#bRef')&&($('#bRef').onclick=()=>lapLoad('hari'));
   $('#mon')&&($('#mon').onchange=e=>{if(e.target.value){L.month=e.target.value;renderLap()}});
   $('#lapList')&&($('#lapList').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openDetail(b.dataset.id)});
+}
+/* ---------- upload data mesin sidik jari ---------- */
+function parseAttlog(text){
+  const by={};let n=0;
+  for(const line of String(text).split(/\r?\n/)){
+    let m=line.match(/^\s*"?(\d+)"?[\s,;]+"?(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})[ T]+(\d{1,2}):(\d{2})/),id,t,j;
+    if(m){id=m[1];t=`${m[2]}-${pad(m[3])}-${pad(m[4])}`;j=pad(m[5])+':'+m[6]}
+    else{m=line.match(/^\s*"?(\d+)"?[\s,;]+"?(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})[ T]+(\d{1,2}):(\d{2})/);if(!m)continue;id=m[1];t=`${m[4]}-${pad(m[3])}-${pad(m[2])}`;j=pad(m[5])+':'+m[6]}
+    id=String(Number(id));n++;
+    const o=by[id+'|'+t]||(by[id+'|'+t]={id,t,a:j,b:j});if(j<o.a)o.a=j;if(j>o.b)o.b=j;
+  }
+  const months={};for(const o of Object.values(by))(months[o.t.slice(0,7)]=months[o.t.slice(0,7)]||[]).push([o.id,o.t,o.a,o.b]);
+  const all=Object.values(by).map(o=>o.t).sort();
+  return {n,months,dari:all[0],sampai:all[all.length-1]};
+}
+function impBody(){
+  const M=S.lap.imp;
+  const pilih=`<div class="pad" style="padding-top:16px"><div class="hi" style="font-size:22px">Upload data mesin absen</div>
+    <p class="small mut" style="margin:6px 0 0">Di mesin sidik jari: colok flashdisk → menu <b>USB</b> / <b>Download</b> → <b>Data absensi</b>. Lalu pilih file <b>…attlog.dat</b> di sini.</p>
+    <label for="fMesin" style="margin-top:16px">File dari mesin (.dat / .txt / .csv)</label><input id="fMesin" type="file" accept=".dat,.txt,.csv,text/plain" style="padding:12px 14px;height:auto"></div>
+    <div class="note">${I.finger('#5e6268')}<div>Upload ulang file yang sama aman, data tidak dobel. Absen WFH dari aplikasi tidak ditimpa. Jangan upload file sidik jari (<b>template</b>), cukup file attlog.</div></div>`;
+  if(!M)return pilih;
+  if(M.err)return pilih+`<p class="pad" style="color:#c63d33;font-weight:600">${esc(M.err)}</p>`;
+  const bulanList=Object.keys(M.data.months).sort().reverse();
+  const opt=bulanList.map(b=>`<option value="${b}" ${b===M.month?'selected':''}>${esc(namaBulan(b))} — ${M.data.months[b].length} data</option>`).join('');
+  let hasil='';
+  const P=M.preview;
+  if(M.busy)hasil=`<div class="pad center" style="padding-top:24px"><div class="spin" aria-hidden="true"></div><div class="mut">${M.busy}</div></div>`;
+  else if(P&&P.ok){
+    const tbl=`<div class="list">${P.perKaryawan.map(x=>`<div class="item"><div><div class="nm">${esc(x.nama)}</div><div class="sub">ID mesin ${esc(x.idMesin)}</div></div><div class="r"><b style="color:#16171a">${x.hari}</b> hari${x.telat?` · <span style="color:#c63d33">${x.telat} telat</span>`:''}</div></div>`).join('')||'<p class="pad small mut">Tidak ada karyawan yang cocok.</p>'}</div>`;
+    const unk=P.tidakDikenal.length?`<div class="note" style="background:#fbf6d8;color:#4d3e00">ID mesin ${P.tidakDikenal.map(x=>esc(x.idMesin)).join(', ')} tidak terdaftar di sheet Karyawan (kolom "ID Mesin"), jadi dilewati.</div>`:'';
+    const angka=`${P.baru} baru · ${P.diperbarui} diperbarui · ${P.sama} sudah ada${P.adaWfh?` · ${P.adaWfh} hari sudah tercatat WFH`:''}`;
+    if(P.simpan)hasil=`<div class="pad center" style="padding-top:20px"><div class="ring" style="background:#e6f2e6;width:80px;height:80px">${I.ok('#2f7d32',40)}</div><h1 style="font-size:24px">Tersimpan ke Google Sheets</h1><div class="small mut">${esc(angka)}</div></div>${unk}
+      <div class="sect">Hasil per karyawan — ${esc(namaBulan(M.month))}</div>${tbl}
+      <div class="btns"><button class="pri" id="bLihat">Lihat laporan ${esc(namaBulan(M.month))}</button><button id="bLagi">Upload file lain</button></div>`;
+    else hasil=`<div class="sect">Pratinjau — ${esc(namaBulan(M.month))}</div>${tbl}${unk}
+      <div class="pad small mut" style="padding-top:12px">${esc(angka)}</div>
+      <div class="btns"><button class="pri" id="bSimpan" ${P.baru+P.diperbarui?'':'disabled'}>${P.baru+P.diperbarui?'Simpan ke Google Sheets':'Tidak ada data baru'}</button></div>`;
+  }
+  return `<div class="pad" style="padding-top:16px"><b>${esc(M.file)}</b><div class="small mut">${M.data.n} scan · ${tglPendek(M.data.dari)} ${M.data.dari.slice(0,4)} – ${tglPendek(M.data.sampai)} ${M.data.sampai.slice(0,4)}</div>
+    <label for="selB">Bulan yang dimasukkan</label><select id="selB">${opt}</select></div>${hasil}
+    <div class="pad" style="padding-top:8px"><button class="link" id="bGanti">Pilih file lain</button></div>`;
+}
+async function impPreview(simpan){
+  const M=S.lap.imp;M.busy=simpan?'Menyimpan ke Google Sheets…':'Mencocokkan dengan daftar karyawan…';if(!simpan)M.preview=null;renderLap();
+  try{const r=await api('importMesin',{token:S.token,baris:M.data.months[M.month],simpan});if(!r.ok)toast(r.error);else M.preview=r;
+    if(simpan&&r.ok){S.lap.bulan=null;S.lap.hari=null;if(navigator.vibrate)navigator.vibrate(60)}}
+  catch{toast('Tidak bisa terhubung ke server. Coba lagi.')}
+  M.busy=null;renderLap();
+}
+function bindImp(){
+  const f=$('#fMesin');
+  if(f)f.onchange=async()=>{const file=f.files[0];if(!file)return;
+    if(file.size>20e6){S.lap.imp={err:'File terlalu besar. Pastikan yang dipilih file attlog.'};renderLap();return}
+    const data=parseAttlog(await file.text());
+    if(!data.n){S.lap.imp={err:'File ini bukan data absensi mesin (attlog). Pilih file …attlog.dat.'};renderLap();return}
+    const bl=Object.keys(data.months).sort();
+    S.lap.imp={file:file.name,data,month:bl[bl.length-1]};impPreview(false)};
+  const sb=$('#selB');if(sb)sb.onchange=e=>{S.lap.imp.month=e.target.value;impPreview(false)};
+  const bs=$('#bSimpan');if(bs)bs.onclick=()=>impPreview(true);
+  const bg=$('#bGanti');if(bg)bg.onclick=()=>{S.lap.imp=null;renderLap()};
+  const bL=$('#bLagi');if(bL)bL.onclick=()=>{S.lap.imp=null;renderLap()};
+  const bv=$('#bLihat');if(bv)bv.onclick=()=>{S.lap.month=S.lap.imp.month;S.lap.mode='bulan';S.lap.bulan=null;renderLap()};
 }
 function namaBulan(b){return BLN[Number(b.slice(5,7))-1]+' '+b.slice(0,4)}
 function renderDetail(){
@@ -357,40 +380,13 @@ function renderDetail(){
   if(D.loading)body=spin;
   else{
     const hs=D.hari,tepat=hs.filter(h=>h.status==='Tepat waktu').length,telat=hs.filter(h=>h.status==='Telat').length,abs=hs.filter(h=>h.status==='Tidak hadir').length;
-    body=`<div class="pad" style="padding-top:16px"><div class="hi" style="font-size:24px">${esc(D.karyawan.nama)}</div><div class="small mut">${esc(D.karyawan.jabatan||'')} · ${esc(namaBulan(D.bulan))}</div></div>
+    body=`<div class="pad" style="padding-top:16px"><div class="hi" style="font-size:24px">${esc(D.karyawan.nama)}</div><div class="small mut">${esc(D.karyawan.jabatan||'')}${D.karyawan.jadwal?' · '+esc(D.karyawan.jadwal):''} · ${esc(namaBulan(D.bulan))}</div></div>
     <div class="kpi4"><div style="border-color:#2f7d32"><b>${tepat}</b>Tepat</div><div style="border-color:#c63d33"><b>${telat}</b>Telat</div><div style="border-color:#e0c93e"><b>${hs.filter(h=>h.lokasi==='WFH').length}</b>WFH</div><div><b>${abs}</b>Tdk hadir</div></div>
-    <div class="sect">Rincian harian</div><div class="list">${hs.map(h=>`<div class="item"><div><div class="nm" style="font-size:14px">${tglPendek(h.tanggal)}</div><div class="sub">${h.masuk?`${esc(h.masuk)} – ${esc(h.pulang||'belum pulang')}${h.pulangCepat?' (cepat)':''}`:h.status==='Belum absen'?'Hari ini':h.hariKerja?'Tidak ada absen':'Bukan hari kerja'}</div></div><div class="r">${tagStatus(h)}</div></div>`).join('')||'<p class="pad small mut">Belum ada data.</p>'}</div>`;
+    <div class="sect">Rincian harian</div><div class="list">${hs.map(h=>`<div class="item"><div><div class="nm" style="font-size:14px">${tglPendek(h.tanggal)}</div><div class="sub">${h.masuk?`${esc(h.masuk)} – ${esc(h.pulang||'belum pulang')}${h.pulangCepat?' (cepat)':''}`:h.status==='Belum absen'?'Hari ini':h.status==='Menunggu data mesin'?'Belum di-upload dari mesin':h.status==='Sebelum aplikasi dipakai'?'—':h.hariKerja?'Tidak ada absen':'Bukan hari kerja'}</div></div><div class="r">${tagStatus(h)}</div></div>`).join('')||'<p class="pad small mut">Belum ada data.</p>'}</div>`;
   }
   view().innerHTML=head()+`<div class="pad" style="padding-top:12px"><button id="bBackD" style="min-height:44px;padding:0 14px;font-size:14px">‹ Kembali ke laporan</button></div>`+body+'<div style="height:32px"></div>';
   bindTabs();bindMe();
   $('#bBackD').onclick=()=>{S.lap.detail=null;renderLap()};
-}
-
-/* ---------- scanner ---------- */
-let stream=null,scanning=false,detector=null;
-async function openScan(){
-  $('#scan').classList.remove('hide');$('#scanMsg').textContent='Arahkan kamera ke QR absensi di kantor';
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
-    const v=$('#video');v.srcObject=stream;await v.play();scanning=true;
-    if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']})}catch{detector=null}}
-    if(!detector&&!window.jsQR)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});
-    loop();
-  }catch(e){$('#scanMsg').textContent='Kamera tidak bisa dibuka. Izinkan akses kamera, atau scan QR dengan aplikasi Kamera HP.'}
-}
-function closeScan(){scanning=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#scan').classList.add('hide')}
-$('#scanClose').onclick=closeScan;
-const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
-async function loop(){
-  if(!scanning)return;const v=$('#video');let text=null;
-  try{
-    if(v.readyState>=2){
-      if(detector){const r=await detector.detect(v);if(r[0])text=r[0].rawValue}
-      else if(window.jsQR){const w=v.videoWidth,h=v.videoHeight,sc=Math.min(1,640/Math.max(w,h));cv.width=w*sc;cv.height=h*sc;cx.drawImage(v,0,0,cv.width,cv.height);const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});if(r)text=r.data}
-    }
-  }catch{}
-  if(text){const c=ambilKode(text);if(c){store.set('uc_qr',{code:c,t:Date.now()});closeScan();if(navigator.vibrate)navigator.vibrate(60);toast('QR kantor terbaca');gps();render();return}$('#scanMsg').textContent='Ini bukan QR absensi kantor.'}
-  setTimeout(loop,180);
 }
 
 /* ---------- install ---------- */
