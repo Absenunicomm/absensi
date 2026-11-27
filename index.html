@@ -238,7 +238,25 @@ function render(){
   renderInstall();
 }
 
-function bindMe(){const b=$('#bMe');if(b)b.onclick=()=>{if(S.confirmOut){logout(true)}else{S.confirmOut=true;toast('Ketuk lingkaran nama lagi untuk keluar dari akun');setTimeout(()=>S.confirmOut=false,4000)}}}
+function bindMe(){const b=$('#bMe');if(b)b.onclick=screenAkun}
+function screenAkun(){
+  S.result={akun:true};const k=S.st.karyawan;
+  view().innerHTML=`<div class="top"><img src="${LOGO}" alt="United Communications"><span></span></div>
+  <div class="pad" style="padding-top:16px"><div class="hi" style="font-size:26px">${esc(k.nama)}</div><div class="small mut">${esc(k.jabatan||'')}${k.peran&&k.peran!=='Karyawan'?' · '+esc(k.peran):''}</div></div>
+  <form id="fPin" class="pad" style="padding-top:18px" autocomplete="off"><div class="hi" style="font-size:20px">Ganti PIN</div>
+  <label for="pLama">PIN lama</label><input id="pLama" class="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+  <label for="pBaru">PIN baru (6 angka)</label><input id="pBaru" class="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required>
+  <label for="pUlang">Ulangi PIN baru</label><input id="pUlang" class="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" required>
+  <button class="pri" id="bPin" style="width:100%;margin-top:20px">Simpan PIN baru</button></form>
+  <div class="btns" style="padding-bottom:8px"><button id="bOut">Keluar dari akun</button><button id="bBackA">Kembali</button></div>`;
+  $('#bBackA').onclick=()=>{S.result=null;render()};
+  $('#bOut').onclick=()=>{S.result=null;logout(true)};
+  $('#fPin').onsubmit=async ev=>{ev.preventDefault();const l=$('#pLama').value.trim(),n=$('#pBaru').value.trim(),u=$('#pUlang').value.trim();
+    if(!/^\d{6}$/.test(n)){toast('PIN baru harus 6 angka');return}if(n!==u){toast('Ulangi PIN baru tidak sama');return}
+    const b=$('#bPin');b.disabled=true;b.textContent='Menyimpan…';
+    try{const r=await api('gantiPin',{token:S.token,pinLama:l,pinBaru:n});if(r.ok){toast('PIN berhasil diganti');S.result=null;render()}else toast(r.error)}
+    catch{toast('Tidak bisa terhubung ke server. Coba lagi.')}finally{if($('#bPin')){b.disabled=false;b.textContent='Simpan PIN baru'}}};
+}
 function tick(){const c=$('#clock');if(!c||!S.st)return;const n=new Date(Date.now()+S.offset);c.innerHTML=`${pad(n.getHours())}:${pad(n.getMinutes())}<small>:${pad(n.getSeconds())}</small>`}
 setInterval(tick,1000);
 
