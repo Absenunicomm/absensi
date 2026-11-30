@@ -75,7 +75,8 @@ input.pin{font-size:20px;letter-spacing:6px}
 .item .nm{font-weight:600;font-size:15px}.item .sub{font-size:12px;color:var(--mut)}
 .item .r{margin-left:auto;text-align:right;flex:none;font-size:12px;color:var(--mut)}
 .tag{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
-.t-ok{background:#e6f2e6;color:#2f7d32}.t-late{background:#fbe9e7;color:#b3261e}.t-wfh{background:var(--yel);color:var(--yeli)}.t-no{background:var(--soft);color:var(--mut)}
+.t-ok{background:#e6f2e6;color:#2f7d32}.t-late{background:#fbe9e7;color:#b3261e}.t-wfh{background:var(--yel);color:var(--yeli)}.t-no{background:var(--soft);color:var(--mut)}.t-evt{background:#e8eefa;color:#24427a}
+.banner.evt{background:#e8eefa;border-color:#c5d3ef;color:#24427a}.chips span.ev{background:#e8eefa;color:#24427a}
 .sbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft);margin-top:6px}.sbar i{display:block}
 .mrow{display:flex;gap:10px;align-items:center;margin:16px 20px 0}
 .mrow input{flex:1;height:46px}
@@ -111,6 +112,7 @@ const I={
   ok:(c='#2f7d32',s=20)=>`<svg class="end" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="OK"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
   no:`<svg class="end" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c63d33" stroke-width="2.6" stroke-linecap="round" role="img" aria-label="Belum"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
   finger:c=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><path d="M7.5 4.8A8 8 0 0 1 20 11.5v1"/><path d="M4 9a8 8 0 0 1 1.2-2.4"/><path d="M4 13v-1.5a8 8 0 0 1 .3-2"/><path d="M8 18.5a14 14 0 0 1-1.5-7 5.5 5.5 0 0 1 11 0v1"/><path d="M12 11.5c0 3.5.7 6.4 2 8.5"/><path d="M9.5 11.5a2.5 2.5 0 0 1 5 0c0 2 .2 3.8.7 5.5"/><path d="M17.5 15.5c.1 1.8.5 3.4 1 4.5"/></svg>`,
+  evt:`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#24427a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/></svg>`,
   home:`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6b5600" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>`,
   clock:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c63d33" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
   x:`<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#c63d33" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="Gagal"><path d="M6 6l12 12M18 6L6 18"/></svg>`
@@ -136,7 +138,7 @@ async function screenLogin(){
   <form id="fLogin" class="pad" style="padding-top:28px" autocomplete="off"><label for="nama">Nama karyawan</label><select id="nama" required><option value="">Memuat nama…</option></select>
   <label for="pin">PIN</label><input id="pin" class="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
   <button class="pri" style="width:100%;margin-top:22px" id="bLogin">Masuk</button></form>
-  <div class="note" style="margin-top:22px">${I.finger('#5e6268')}<div>Absen di kantor tetap memakai <b style="color:#16171a">mesin sidik jari</b>. Aplikasi ini untuk absen saat WFH dan melihat rekap absensi.</div></div>
+  <div class="note" style="margin-top:22px">${I.finger('#5e6268')}<div>Absen di kantor tetap memakai <b style="color:#16171a">mesin sidik jari</b>. Aplikasi ini untuk absen saat WFH atau Event dan melihat rekap absensi.</div></div>
   <p class="pad small mut" style="text-align:center">Lupa PIN? Hubungi HR.</p>`;
   $('#fLogin').onsubmit=async ev=>{ev.preventDefault();const b=$('#bLogin');b.disabled=true;b.textContent='Memeriksa…';
     try{const r=await api('login',{nama:$('#nama').value,pin:$('#pin').value});if(!r.ok){toast(r.error);return}
@@ -155,18 +157,18 @@ function bindTabs(){const a=$('#tAbsen'),l=$('#tLap');if(a)a.onclick=()=>{S.tab=
 function render(){
   if(!S.st||S.result)return;
   if(S.tab==='laporan'&&isLead()){renderLap();return}
-  const st=S.st,k=st.karyawan,today=st.hariIni,wfh=st.wfhHariIni;
+  const st=S.st,k=st.karyawan,today=st.hariIni,wfh=st.wfhHariIni,luar=st.luarHariIni||{jenis:'WFH'},evt=luar.jenis==='Event';
   const jenis=!wfh?null:!today?'masuk':!today.pulang?'pulang':null;
 
   let telatHint='';
   if(jenis==='masuk'&&st.aturan.hariKerja){const now=menit(st.server.jam.slice(0,5))+Math.floor((Date.now()-st._at)/60000);const late=now-menit(st.aturan.jamMasuk);if(late>st.aturan.toleransi)telatHint=`<div class="hint">${I.clock}<div>Sudah lewat ${esc(st.aturan.jamMasuk)} + ${st.aturan.toleransi} menit. Absen sekarang tercatat <b style="color:#c63d33">telat ${late} menit</b>.</div></div>`}
 
   let main='';
-  if(wfh)main=jenis?`<button class="pri" id="bAbsen">${jenis==='masuk'?'Absen masuk':'Absen pulang'} dari rumah</button>`:`<button disabled>Absen hari ini sudah lengkap</button>`;
+  if(wfh)main=jenis?`<button class="pri" id="bAbsen">${jenis==='masuk'?'Absen masuk':'Absen pulang'} ${evt?'(Event)':'dari rumah'}</button>`:`<button disabled>Absen hari ini sudah lengkap</button>`;
 
   const todayBox=today?`<div class="rows" style="margin-top:20px"><div><span class="mut">Masuk</span><b>${esc(today.masuk)} · <span style="color:${today.status==='Telat'?'#c63d33':'#2f7d32'}">${today.status==='Telat'?'Telat '+esc(today.menitTelat)+' mnt':'Tepat waktu'}</span></b></div><div><span class="mut">Lokasi</span><b>${esc(today.lokasi)}</b></div><div><span class="mut">Pulang</span><b>${esc(today.pulang||'—')}</b></div></div>`:'';
   const mesinBox=!wfh?`<div class="card"><div class="chk">${I.finger('#c63d33')}<div><b>Absen kantor memakai mesin sidik jari</b><span class="small mut">Tidak perlu absen di aplikasi. Data mesin masuk ke laporan setelah HR meng-upload${st.importTerakhir?` (terakhir ${esc(st.importTerakhir.split(' oleh ')[0])})`:''}.</span></div></div></div>`:'';
-  const wfhBanner=wfh?`<div class="banner">${I.home}<div><b>${st.selaluWfh?'Anda bekerja WFH':'Hari ini Anda dijadwalkan WFH'}</b><span class="small">Absen dari aplikasi ini. Lokasi rumah tidak dicatat.</span></div></div>`:'';
+  const wfhBanner=!wfh?'':evt?`<div class="banner evt">${I.evt}<div><b>Hari ini Anda dijadwalkan Event</b><span class="small">${luar.ket?esc(luar.ket)+' · ':''}Absen dari aplikasi ini di lokasi event. Lokasi tidak dicatat.</span></div></div>`:`<div class="banner">${I.home}<div><b>${st.selaluWfh&&!luar.ket?'Anda bekerja WFH':'Hari ini Anda dijadwalkan WFH'}</b><span class="small">${luar.ket?esc(luar.ket)+' · ':''}Absen dari aplikasi ini. Lokasi rumah tidak dicatat.</span></div></div>`;
 
   view().innerHTML=`
   <div class="top"><img src="${LOGO}" alt="United Communications"><button class="av" id="bMe" aria-label="Akun ${esc(k.nama)}">${esc(inisial(k.nama))}</button></div>
@@ -181,8 +183,8 @@ function render(){
   ${telatHint}
   <div class="foot" style="margin-top:28px">
     <div class="small mut">${BLN[Number(st.server.tanggal.slice(5,7))-1]} ${st.server.tanggal.slice(0,4)}</div>
-    <div class="leg"><span><i style="background:#2f7d32"></i><b>${st.bulanIni.tepat}</b> tepat waktu</span><span><i style="background:#c63d33"></i><b>${st.bulanIni.telat}</b> telat</span><span><i style="background:#e0c93e"></i><b>${st.bulanIni.wfh}</b> WFH</span></div>
-    ${st.wfhMendatang.length?`<div class="small mut" style="margin-top:6px">Jadwal WFH Anda</div><div class="chips">${st.wfhMendatang.map(t=>`<span class="${t===st.server.tanggal?'on':''}">${tglPendek(t)}</span>`).join('')}</div>`:''}
+    <div class="leg"><span><i style="background:#2f7d32"></i><b>${st.bulanIni.tepat}</b> tepat waktu</span><span><i style="background:#c63d33"></i><b>${st.bulanIni.telat}</b> telat</span><span><i style="background:#e0c93e"></i><b>${st.bulanIni.wfh}</b> WFH</span>${st.bulanIni.event?`<span><i style="background:#24427a"></i><b>${st.bulanIni.event}</b> Event</span>`:''}</div>
+    ${(st.jadwalMendatang||[]).length?`<div class="small mut" style="margin-top:6px">Jadwal WFH / Event Anda</div><div class="chips">${st.jadwalMendatang.map(j=>`<span class="${j.jenis==='Event'?'ev':''} ${j.tanggal===st.server.tanggal&&j.jenis!=='Event'?'on':''}">${j.jenis==='Event'?'Event · ':''}${tglPendek(j.tanggal)}</span>`).join('')}</div>`:''}
     <div id="installBox"></div>
   </div>`;
   tick();bindTabs();
@@ -249,9 +251,9 @@ const spin=`<div class="pad center" style="padding-top:60px"><div class="spin" a
 function tagStatus(x){
   if(!x.masuk&&x.status==='Libur')return'<span class="tag t-no">Libur</span>';
   if(!x.masuk&&(x.status==='Menunggu data mesin'||x.status==='Sebelum aplikasi dipakai'))return`<span class="tag t-no">${esc(x.status)}</span>`;
-  if(!x.masuk)return x.wfhTerjadwal?'<span class="tag t-wfh">WFH · belum absen</span>':`<span class="tag t-no">${esc(x.status==='Tidak hadir'?'Tidak hadir':'Belum absen')}</span>`;
+  if(!x.masuk)return x.wfhTerjadwal?(x.jenisLuar==='Event'?'<span class="tag t-evt">Event · belum absen</span>':'<span class="tag t-wfh">WFH · belum absen</span>'):`<span class="tag t-no">${esc(x.status==='Tidak hadir'?'Tidak hadir':'Belum absen')}</span>`;
   const st=x.status==='Telat'?`<span class="tag t-late">Telat ${x.menitTelat} mnt</span>`:'<span class="tag t-ok">Tepat</span>';
-  return (x.lokasi==='WFH'?'<span class="tag t-wfh">WFH</span> ':'')+st;
+  return (x.lokasi==='WFH'?'<span class="tag t-wfh">WFH</span> ':x.lokasi==='Event'?'<span class="tag t-evt">Event</span> ':'')+st;
 }
 async function lapLoad(kind){
   S.lap.busy=true;renderLap();
@@ -279,7 +281,7 @@ function renderLap(){
       const d=L.hari,ks=d.karyawan,sudah=ks.filter(x=>x.masuk),belum=ks.filter(x=>!x.masuk&&x.kerja!==false),libur=ks.filter(x=>!x.masuk&&x.kerja===false);
       const row=x=>`<div class="item"><div><div class="nm">${esc(x.nama)}</div><div class="sub">${esc(x.jabatan||'')}</div></div><div class="r">${tagStatus(x)}${x.masuk?`<div style="margin-top:4px">${esc(x.masuk)}${x.pulang?' – '+esc(x.pulang):''}</div>`:''}</div></div>`;
       body=`<div class="pad" style="padding-top:16px;display:flex;justify-content:space-between;align-items:center"><div><b>${tglPanjang(d.tanggal)}</b><div class="small mut">${d.hariKerja?`Diperbarui ${esc(d.jam)} · masuk ${esc(d.jamMasuk)}`:'Bukan hari kerja'}</div></div><button id="bRef" style="min-height:44px;padding:0 14px;font-size:14px">Muat ulang</button></div>
-      <div class="kpi4"><div style="border-color:#2f7d32"><b>${sudah.length}</b>Hadir</div><div style="border-color:#c63d33"><b>${sudah.filter(x=>x.status==='Telat').length}</b>Telat</div><div style="border-color:#e0c93e"><b>${sudah.filter(x=>x.lokasi==='WFH').length}</b>WFH</div><div><b>${belum.length}</b>Belum</div></div>
+      <div class="kpi4"><div style="border-color:#2f7d32"><b>${sudah.length}</b>Hadir</div><div style="border-color:#c63d33"><b>${sudah.filter(x=>x.status==='Telat').length}</b>Telat</div><div style="border-color:#e0c93e"><b>${sudah.filter(x=>x.lokasi==='WFH'||x.lokasi==='Event').length}</b>WFH/Event</div><div><b>${belum.length}</b>Belum</div></div>
       ${belum.length?`<div class="sect">Belum absen (${belum.length})</div><div class="list">${belum.map(row).join('')}</div>`:''}
       <div class="sect">Sudah absen (${sudah.length})</div>${sudah.length?`<div class="list">${sudah.map(row).join('')}</div>`:'<p class="pad small mut" style="margin:0">Belum ada yang absen.</p>'}
       ${libur.length?`<div class="sect">Tidak dijadwalkan kerja hari ini (${libur.length})</div><div class="list">${libur.map(row).join('')}</div>`:''}
@@ -292,9 +294,9 @@ function renderLap(){
       const b=L.bulan,ks=b.karyawan,sum=f=>ks.reduce((t,x)=>t+x[f],0),H=sum('hadir');
       const card=x=>{const w=Math.max(1,x.tepat+x.telat+x.tidakHadir);return `<button class="item" data-id="${esc(x.id)}" style="flex-direction:column;align-items:stretch;gap:2px"><div style="display:flex;justify-content:space-between;gap:10px"><span class="nm">${esc(x.nama)}</span><span class="small" style="font-weight:600;color:${x.persenTepat===null?'#5e6268':x.persenTepat>=90?'#2f7d32':x.persenTepat>=75?'#7a6200':'#b3261e'}">${x.persenTepat===null?'—':x.persenTepat+'% tepat'}</span></div>
         <div class="sbar" aria-hidden="true"><i style="width:${x.tepat/w*100}%;background:#2f7d32"></i><i style="width:${x.telat/w*100}%;background:#c63d33"></i><i style="width:${x.tidakHadir/w*100}%;background:#c9cbce"></i></div>
-        <div class="sub" style="margin-top:4px">${x.jadwal?`<b>${esc(x.jadwal)}</b> · `:''}Hadir ${x.hadir}/${x.hariKerja} · Kantor ${x.kantor} · Tepat ${x.tepat} · Telat ${x.telat}${x.telat?` (${x.menitTelat} mnt)`:''} · WFH ${x.wfh} · Tidak hadir ${x.tidakHadir}${x.pulangCepat?` · Pulang cepat ${x.pulangCepat}`:''}</div></button>`};
+        <div class="sub" style="margin-top:4px">${x.jadwal?`<b>${esc(x.jadwal)}</b> · `:''}Hadir ${x.hadir}/${x.hariKerja} · Kantor ${x.kantor} · Tepat ${x.tepat} · Telat ${x.telat}${x.telat?` (${x.menitTelat} mnt)`:''} · WFH ${x.wfh}${x.event?` · Event ${x.event}`:''} · Tidak hadir ${x.tidakHadir}${x.pulangCepat?` · Pulang cepat ${x.pulangCepat}`:''}</div></button>`};
       body=ctrl+`<div class="pad small mut" style="padding-top:10px">${esc(namaBulan(b.bulan))} · ${b.hariKerja} hari kerja sampai hari ini · ${b.mesinSampai?`data mesin sampai ${esc(tglPendek(b.mesinSampai))} ${esc(b.mesinSampai.slice(0,4))}`:'data mesin belum di-upload'}</div>
-      <div class="kpi4"><div style="border-color:#2f7d32"><b>${sum('tepat')}</b>Tepat</div><div style="border-color:#c63d33"><b>${sum('telat')}</b>Telat</div><div style="border-color:#e0c93e"><b>${sum('wfh')}</b>WFH</div><div><b>${sum('tidakHadir')}</b>Tdk hadir</div></div>
+      <div class="kpi4"><div style="border-color:#2f7d32"><b>${sum('tepat')}</b>Tepat</div><div style="border-color:#c63d33"><b>${sum('telat')}</b>Telat</div><div style="border-color:#e0c93e"><b>${sum('wfh')+sum('event')}</b>WFH/Event</div><div><b>${sum('tidakHadir')}</b>Tdk hadir</div></div>
       <div class="pad small mut" style="padding-top:8px">${H?Math.round(sum('tepat')/H*100)+'% kehadiran tepat waktu':'Belum ada absensi bulan ini'}</div>
       <div class="sect">Per karyawan — ketuk untuk rincian harian</div><div class="list" id="lapList">${ks.map(card).join('')||'<p class="pad small mut">Belum ada karyawan.</p>'}</div>
       ${b.sheetUrl&&/^https:\/\//.test(b.sheetUrl)?`<a class="btnl" href="${esc(b.sheetUrl)}" target="_blank" rel="noopener">Buka di Google Sheets</a>`:''}`;
@@ -329,7 +331,7 @@ function impBody(){
   const pilih=`<div class="pad" style="padding-top:16px"><div class="hi" style="font-size:22px">Upload data mesin absen</div>
     <p class="small mut" style="margin:6px 0 0">Di mesin sidik jari: colok flashdisk → menu <b>USB</b> / <b>Download</b> → <b>Data absensi</b>. Lalu pilih file <b>…attlog.dat</b> di sini.</p>
     <label for="fMesin" style="margin-top:16px">File dari mesin (.dat / .txt / .csv)</label><input id="fMesin" type="file" accept=".dat,.txt,.csv,text/plain" style="padding:12px 14px;height:auto"></div>
-    <div class="note">${I.finger('#5e6268')}<div>Upload ulang file yang sama aman, data tidak dobel. Absen WFH dari aplikasi tidak ditimpa. Jangan upload file sidik jari (<b>template</b>), cukup file attlog.</div></div>`;
+    <div class="note">${I.finger('#5e6268')}<div>Upload ulang file yang sama aman, data tidak dobel. Absen WFH/Event dari aplikasi tidak ditimpa. Jangan upload file sidik jari (<b>template</b>), cukup file attlog.</div></div>`;
   if(!M)return pilih;
   if(M.err)return pilih+`<p class="pad" style="color:#c63d33;font-weight:600">${esc(M.err)}</p>`;
   const bulanList=Object.keys(M.data.months).sort().reverse();
@@ -340,7 +342,7 @@ function impBody(){
   else if(P&&P.ok){
     const tbl=`<div class="list">${P.perKaryawan.map(x=>`<div class="item"><div><div class="nm">${esc(x.nama)}</div><div class="sub">ID mesin ${esc(x.idMesin)}</div></div><div class="r"><b style="color:#16171a">${x.hari}</b> hari${x.telat?` · <span style="color:#c63d33">${x.telat} telat</span>`:''}</div></div>`).join('')||'<p class="pad small mut">Tidak ada karyawan yang cocok.</p>'}</div>`;
     const unk=P.tidakDikenal.length?`<div class="note" style="background:#fbf6d8;color:#4d3e00">ID mesin ${P.tidakDikenal.map(x=>esc(x.idMesin)).join(', ')} tidak terdaftar di sheet Karyawan (kolom "ID Mesin"), jadi dilewati.</div>`:'';
-    const angka=`${P.baru} baru · ${P.diperbarui} diperbarui · ${P.sama} sudah ada${P.adaWfh?` · ${P.adaWfh} hari sudah tercatat WFH`:''}`;
+    const angka=`${P.baru} baru · ${P.diperbarui} diperbarui · ${P.sama} sudah ada${P.adaWfh?` · ${P.adaWfh} hari sudah tercatat WFH/Event`:''}`;
     if(P.simpan)hasil=`<div class="pad center" style="padding-top:20px"><div class="ring" style="background:#e6f2e6;width:80px;height:80px">${I.ok('#2f7d32',40)}</div><h1 style="font-size:24px">Tersimpan ke Google Sheets</h1><div class="small mut">${esc(angka)}</div></div>${unk}
       <div class="sect">Hasil per karyawan — ${esc(namaBulan(M.month))}</div>${tbl}
       <div class="btns"><button class="pri" id="bLihat">Lihat laporan ${esc(namaBulan(M.month))}</button><button id="bLagi">Upload file lain</button></div>`;
@@ -381,7 +383,7 @@ function renderDetail(){
   else{
     const hs=D.hari,tepat=hs.filter(h=>h.status==='Tepat waktu').length,telat=hs.filter(h=>h.status==='Telat').length,abs=hs.filter(h=>h.status==='Tidak hadir').length;
     body=`<div class="pad" style="padding-top:16px"><div class="hi" style="font-size:24px">${esc(D.karyawan.nama)}</div><div class="small mut">${esc(D.karyawan.jabatan||'')}${D.karyawan.jadwal?' · '+esc(D.karyawan.jadwal):''} · ${esc(namaBulan(D.bulan))}</div></div>
-    <div class="kpi4"><div style="border-color:#2f7d32"><b>${tepat}</b>Tepat</div><div style="border-color:#c63d33"><b>${telat}</b>Telat</div><div style="border-color:#e0c93e"><b>${hs.filter(h=>h.lokasi==='WFH').length}</b>WFH</div><div><b>${abs}</b>Tdk hadir</div></div>
+    <div class="kpi4"><div style="border-color:#2f7d32"><b>${tepat}</b>Tepat</div><div style="border-color:#c63d33"><b>${telat}</b>Telat</div><div style="border-color:#e0c93e"><b>${hs.filter(h=>h.lokasi==='WFH'||h.lokasi==='Event').length}</b>WFH/Event</div><div><b>${abs}</b>Tdk hadir</div></div>
     <div class="sect">Rincian harian</div><div class="list">${hs.map(h=>`<div class="item"><div><div class="nm" style="font-size:14px">${tglPendek(h.tanggal)}</div><div class="sub">${h.masuk?`${esc(h.masuk)} – ${esc(h.pulang||'belum pulang')}${h.pulangCepat?' (cepat)':''}`:h.status==='Belum absen'?'Hari ini':h.status==='Menunggu data mesin'?'Belum di-upload dari mesin':h.status==='Sebelum aplikasi dipakai'?'—':h.hariKerja?'Tidak ada absen':'Bukan hari kerja'}</div></div><div class="r">${tagStatus(h)}</div></div>`).join('')||'<p class="pad small mut">Belum ada data.</p>'}</div>`;
   }
   view().innerHTML=head()+`<div class="pad" style="padding-top:12px"><button id="bBackD" style="min-height:44px;padding:0 14px;font-size:14px">‹ Kembali ke laporan</button></div>`+body+'<div style="height:32px"></div>';
