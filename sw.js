@@ -1,5 +1,5 @@
 // Service worker: menyimpan tampilan aplikasi agar cepat dibuka. Data absensi selalu diambil langsung dari server.
-const CACHE = 'absensi-uc-v6';
+const CACHE = 'absensi-uc-v7';
 const FILES = ['./', 'index.html', 'config.js', 'logo.png', 'icon-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
