@@ -158,18 +158,18 @@ function render(){
   if(!S.st||S.result)return;
   if(S.tab==='laporan'&&isLead()){renderLap();return}
   const st=S.st,k=st.karyawan,today=st.hariIni,wfh=st.wfhHariIni,luar=st.luarHariIni||{jenis:'WFH'},evt=luar.jenis==='Event';
-  const jenis=!wfh?null:!today?'masuk':!today.pulang?'pulang':null;
+  const jenis=!wfh||evt?null:!today?'masuk':!today.pulang?'pulang':null;
 
   let telatHint='';
   if(jenis==='masuk'&&st.aturan.hariKerja){const now=menit(st.server.jam.slice(0,5))+Math.floor((Date.now()-st._at)/60000);const late=now-menit(st.aturan.jamMasuk);if(late>st.aturan.toleransi)telatHint=`<div class="hint">${I.clock}<div>Sudah lewat ${esc(st.aturan.jamMasuk)} + ${st.aturan.toleransi} menit. Absen sekarang tercatat <b style="color:#c63d33">telat ${late} menit</b>.</div></div>`}
 
   let main='';
-  if(wfh)main=jenis?`<button class="pri" id="bAbsen">${jenis==='masuk'?'Absen masuk':'Absen pulang'} ${evt?'(Event)':'dari rumah'}</button>`:`<button disabled>Absen hari ini sudah lengkap</button>`;
+  if(wfh&&!evt)main=jenis?`<button class="pri" id="bAbsen">${jenis==='masuk'?'Absen masuk':'Absen pulang'} ${evt?'(Event)':'dari rumah'}</button>`:`<button disabled>Absen hari ini sudah lengkap</button>`;
 
-  const todayBox=today?`<div class="rows" style="margin-top:20px"><div><span class="mut">Masuk</span><b>${esc(today.masuk)} · <span style="color:${today.status==='Telat'?'#c63d33':'#2f7d32'}">${today.status==='Telat'?'Telat '+esc(today.menitTelat)+' mnt':'Tepat waktu'}</span></b></div><div><span class="mut">Lokasi</span><b>${esc(today.lokasi)}</b></div><div><span class="mut">Pulang</span><b>${esc(today.pulang||'—')}</b></div></div>`:'';
+  const todayBox=today&&today.status==='Event'?`<div class="rows" style="margin-top:20px"><div><span class="mut">Hari ini</span><b style="color:#24427a">Tercatat hadir · Event</b></div></div>`:today?`<div class="rows" style="margin-top:20px"><div><span class="mut">Masuk</span><b>${esc(today.masuk)} · <span style="color:${today.status==='Telat'?'#c63d33':'#2f7d32'}">${today.status==='Telat'?'Telat '+esc(today.menitTelat)+' mnt':'Tepat waktu'}</span></b></div><div><span class="mut">Lokasi</span><b>${esc(today.lokasi)}</b></div><div><span class="mut">Pulang</span><b>${esc(today.pulang||'—')}</b></div></div>`:'';
   const cuti=st.cutiHariIni;
   const mesinBox=!wfh&&!cuti?`<div class="card"><div class="chk">${I.finger('#c63d33')}<div><b>Absen kantor memakai mesin sidik jari</b><span class="small mut">Tidak perlu absen di aplikasi. Data mesin masuk ke laporan setelah HR meng-upload${st.importTerakhir?` (terakhir ${esc(st.importTerakhir.split(' oleh ')[0])})`:''}.</span></div></div></div>`:'';
-  const wfhBanner=cuti?`<div class="card"><div class="chk">${I.home}<div><b>Hari ini Anda cuti</b><span class="small mut">Tidak perlu absen. Hari cuti tidak dihitung tidak hadir.</span></div></div></div>`:!wfh?'':evt?`<div class="banner evt">${I.evt}<div><b>Hari ini Anda dijadwalkan Event</b><span class="small">${luar.ket?esc(luar.ket)+' · ':''}Absen dari aplikasi ini di lokasi event. Lokasi tidak dicatat.</span></div></div>`:`<div class="banner">${I.home}<div><b>${st.selaluWfh&&!luar.ket?'Anda bekerja WFH':'Hari ini Anda dijadwalkan WFH'}</b><span class="small">${luar.ket?esc(luar.ket)+' · ':''}Absen dari aplikasi ini. Lokasi rumah tidak dicatat.</span></div></div>`;
+  const wfhBanner=cuti?`<div class="card"><div class="chk">${I.home}<div><b>Hari ini Anda cuti</b><span class="small mut">Tidak perlu absen. Hari cuti tidak dihitung tidak hadir.</span></div></div></div>`:!wfh?'':evt?`<div class="banner evt">${I.evt}<div><b>Hari ini Anda dijadwalkan Event</b><span class="small">${luar.ket?esc(luar.ket)+' · ':''}Anda otomatis tercatat hadir. Tidak perlu absen.</span></div></div>`:`<div class="banner">${I.home}<div><b>${st.selaluWfh&&!luar.ket?'Anda bekerja WFH':'Hari ini Anda dijadwalkan WFH'}</b><span class="small">${luar.ket?esc(luar.ket)+' · ':''}Absen dari aplikasi ini. Lokasi rumah tidak dicatat.</span></div></div>`;
 
   view().innerHTML=`
   <div class="top"><img src="${LOGO}" alt="United Communications"><button class="av" id="bMe" aria-label="Akun ${esc(k.nama)}">${esc(inisial(k.nama))}</button></div>
@@ -250,6 +250,7 @@ function logout(show){S.token=null;S.st=null;S.tab='absen';S.lap={mode:'hari',mo
 const head=()=>`<div class="top"><img src="${LOGO}" alt="United Communications"><button class="av" id="bMe" aria-label="Akun">${esc(inisial(S.st.karyawan.nama))}</button></div>${tabsHtml()}`;
 const spin=`<div class="pad center" style="padding-top:60px"><div class="spin" aria-hidden="true"></div><div class="mut">Memuat laporan…</div></div>`;
 function tagStatus(x){
+  if(x.status==='Event'&&!x.masuk)return'<span class="tag t-evt">Event</span>';
   if(!x.masuk&&x.status==='Libur')return'<span class="tag t-no">Libur</span>';
   if(!x.masuk&&x.status==='Cuti')return'<span class="tag t-cuti">Cuti</span>';
   if(!x.masuk&&(x.status==='Menunggu data mesin'||x.status==='Sebelum aplikasi dipakai'))return`<span class="tag t-no">${esc(x.status)}</span>`;
@@ -280,7 +281,7 @@ function renderLap(){
   if(L.mode==='hari'){
     if(!L.hari){if(!L.busy)setTimeout(()=>lapLoad('hari'));body=spin}
     else{
-      const d=L.hari,ks=d.karyawan,sudah=ks.filter(x=>x.masuk),belum=ks.filter(x=>!x.masuk&&x.kerja!==false),libur=ks.filter(x=>!x.masuk&&x.kerja===false);
+      const d=L.hari,ks=d.karyawan,sudah=ks.filter(x=>x.masuk||x.status==='Event'),belum=ks.filter(x=>!x.masuk&&x.status!=='Event'&&x.kerja!==false),libur=ks.filter(x=>!x.masuk&&x.kerja===false);
       const row=x=>`<div class="item"><div><div class="nm">${esc(x.nama)}</div><div class="sub">${esc(x.jabatan||'')}</div></div><div class="r">${tagStatus(x)}${x.masuk?`<div style="margin-top:4px">${esc(x.masuk)}${x.pulang?' – '+esc(x.pulang):''}</div>`:''}</div></div>`;
       body=`<div class="pad" style="padding-top:16px;display:flex;justify-content:space-between;align-items:center"><div><b>${tglPanjang(d.tanggal)}</b><div class="small mut">${d.hariKerja?`Diperbarui ${esc(d.jam)} · masuk ${esc(d.jamMasuk)}`:'Bukan hari kerja'}</div></div><button id="bRef" style="min-height:44px;padding:0 14px;font-size:14px">Muat ulang</button></div>
       <div class="kpi4"><div style="border-color:#2f7d32"><b>${sudah.length}</b>Hadir</div><div style="border-color:#c63d33"><b>${sudah.filter(x=>x.status==='Telat').length}</b>Telat</div><div style="border-color:#e0c93e"><b>${sudah.filter(x=>x.lokasi==='WFH'||x.lokasi==='Event').length}</b>WFH/Event</div><div><b>${belum.length}</b>Belum</div></div>
@@ -386,7 +387,7 @@ function renderDetail(){
     const hs=D.hari,tepat=hs.filter(h=>h.status==='Tepat waktu').length,telat=hs.filter(h=>h.status==='Telat').length,abs=hs.filter(h=>h.status==='Tidak hadir').length;
     body=`<div class="pad" style="padding-top:16px"><div class="hi" style="font-size:24px">${esc(D.karyawan.nama)}</div><div class="small mut">${esc(D.karyawan.jabatan||'')}${D.karyawan.jadwal?' · '+esc(D.karyawan.jadwal):''} · ${esc(namaBulan(D.bulan))}</div></div>
     <div class="kpi4"><div style="border-color:#2f7d32"><b>${tepat}</b>Tepat</div><div style="border-color:#c63d33"><b>${telat}</b>Telat</div><div style="border-color:#e0c93e"><b>${hs.filter(h=>h.lokasi==='WFH'||h.lokasi==='Event').length}</b>WFH/Event</div><div><b>${abs}</b>Tdk hadir</div></div>
-    <div class="sect">Rincian harian</div><div class="list">${hs.map(h=>`<div class="item"><div><div class="nm" style="font-size:14px">${tglPendek(h.tanggal)}</div><div class="sub">${h.masuk?`${esc(h.masuk)} – ${esc(h.pulang||'belum pulang')}${h.pulangCepat?' (cepat)':''}`:h.status==='Belum absen'?'Hari ini':h.status==='Menunggu data mesin'?'Belum di-upload dari mesin':h.status==='Sebelum aplikasi dipakai'?'—':h.status==='Cuti'?'Cuti':h.hariKerja?'Tidak ada absen':'Bukan hari kerja'}</div></div><div class="r">${tagStatus(h)}</div></div>`).join('')||'<p class="pad small mut">Belum ada data.</p>'}</div>`;
+    <div class="sect">Rincian harian</div><div class="list">${hs.map(h=>`<div class="item"><div><div class="nm" style="font-size:14px">${tglPendek(h.tanggal)}</div><div class="sub">${h.masuk?`${esc(h.masuk)} – ${esc(h.pulang||'belum pulang')}${h.pulangCepat?' (cepat)':''}`:h.status==='Event'?'Otomatis tercatat hadir (Event)':h.status==='Belum absen'?'Hari ini':h.status==='Menunggu data mesin'?'Belum di-upload dari mesin':h.status==='Sebelum aplikasi dipakai'?'—':h.status==='Cuti'?'Cuti':h.hariKerja?'Tidak ada absen':'Bukan hari kerja'}</div></div><div class="r">${tagStatus(h)}</div></div>`).join('')||'<p class="pad small mut">Belum ada data.</p>'}</div>`;
   }
   view().innerHTML=head()+`<div class="pad" style="padding-top:12px"><button id="bBackD" style="min-height:44px;padding:0 14px;font-size:14px">‹ Kembali ke laporan</button></div>`+body+'<div style="height:32px"></div>';
   bindTabs();bindMe();
